@@ -20,8 +20,33 @@ body{padding:0 0 80px;position:relative}
 body::before{content:"";position:fixed;inset:0;z-index:-1;
   background:var(--bg) url("../assets/qualicon-bg.svg") center bottom/cover no-repeat}
 
+/* ── Bob side panels ──────────────────────────────────────────────────── */
+.bob-panel{
+  position:fixed;top:50%;transform:translateY(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:16px;
+  opacity:.82;pointer-events:none;z-index:0;
+  transition:opacity .3s}
+.bob-panel.left{left:clamp(4px,2vw,32px)}
+.bob-panel.right{right:clamp(4px,2vw,32px)}
+.bob-panel svg{width:clamp(64px,8vw,110px);height:auto;
+  filter:drop-shadow(0 0 18px rgba(61,230,255,.35))}
+.bob-panel .bob-label{
+  font-size:clamp(.55rem,.7vw,.72rem);font-weight:800;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--accent);
+  text-shadow:0 0 10px rgba(61,230,255,.7);writing-mode:vertical-rl;
+  text-orientation:mixed}
+.bob-panel .mode-pills{display:flex;flex-direction:column;gap:6px;align-items:center}
+.bob-panel .pill{
+  font-size:clamp(.5rem,.65vw,.68rem);font-weight:700;letter-spacing:.06em;
+  padding:3px 9px;border-radius:99px;border:1px solid;white-space:nowrap}
+.pill-agent{color:#3de6ff;border-color:#3de6ff;background:rgba(61,230,255,.08)}
+.pill-plan {color:#e040fb;border-color:#e040fb;background:rgba(224,64,251,.08)}
+.pill-ask  {color:#aab4e8;border-color:#3b3f9c;background:rgba(61,63,156,.15)}
+/* hide panels when viewport is too narrow to show them without overlap */
+@media(max-width:1080px){.bob-panel{display:none}}
+
 /* ── layout ───────────────────────────────────────────────────────────── */
-.wrap{max-width:720px;margin:0 auto;padding:24px 16px}
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px;position:relative;z-index:1}
 .brand{display:flex;align-items:center;gap:14px;margin-bottom:28px;justify-content:center}
 .brand img{width:64px;height:64px;border-radius:12px;
   box-shadow:0 0 0 2px var(--accent),0 0 16px rgba(61,230,255,.5)}
@@ -136,6 +161,94 @@ textarea{resize:vertical;min-height:60px}
 </style>
 </head>
 <body>
+
+<!-- ── IBM Bob — left panel ─────────────────────────────────────────────── -->
+<div class="bob-panel left" aria-hidden="true">
+  <!-- Bob character SVG — official brand colours:
+       Helmet: Blue 60 #0f62fe / Purple 60 #8a3ffc gradient
+       Body:   Cool Gray 10 #f2f4f8  Outline: Cool Gray 90 #21272a
+       Feet:   Blue 60 #0f62fe -->
+  <svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IBM Bob">
+    <defs>
+      <linearGradient id="helmetL" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0f62fe"/>
+        <stop offset="100%" stop-color="#8a3ffc"/>
+      </linearGradient>
+    </defs>
+    <!-- helmet -->
+    <ellipse cx="60" cy="38" rx="34" ry="10" fill="#21272a"/>
+    <path d="M26 44 Q26 14 60 14 Q94 14 94 44 Z" fill="url(#helmetL)" stroke="#21272a" stroke-width="3"/>
+    <rect x="28" y="41" width="64" height="8" rx="4" fill="url(#helmetL)" stroke="#21272a" stroke-width="2.5"/>
+    <rect x="52" y="16" width="16" height="6" rx="3" fill="#f2f4f8" stroke="#21272a" stroke-width="2"/>
+    <!-- head -->
+    <rect x="22" y="48" width="76" height="58" rx="14" fill="#f2f4f8" stroke="#21272a" stroke-width="3"/>
+    <!-- ears -->
+    <rect x="10" y="64" width="14" height="20" rx="5" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <rect x="96" y="64" width="14" height="20" rx="5" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <!-- eyes -->
+    <circle cx="44" cy="70" r="8" fill="#21272a"/>
+    <circle cx="76" cy="70" r="8" fill="#21272a"/>
+    <circle cx="47" cy="67" r="2.5" fill="#f2f4f8"/>
+    <circle cx="79" cy="67" r="2.5" fill="#f2f4f8"/>
+    <!-- smile -->
+    <path d="M44 90 Q60 102 76 90" fill="none" stroke="#21272a" stroke-width="3" stroke-linecap="round"/>
+    <!-- body -->
+    <rect x="28" y="108" width="64" height="40" rx="10" fill="#f2f4f8" stroke="#21272a" stroke-width="3"/>
+    <!-- chest code panel -->
+    <rect x="36" y="114" width="48" height="28" rx="6" fill="#dde1e7" stroke="#21272a" stroke-width="2"/>
+    <text x="60" y="133" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#0f62fe">&lt;/&gt;</text>
+    <!-- arms -->
+    <rect x="10" y="112" width="16" height="28" rx="7" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <rect x="94" y="112" width="16" height="28" rx="7" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <!-- feet -->
+    <ellipse cx="43" cy="152" rx="16" ry="9" fill="#0f62fe" stroke="#21272a" stroke-width="2.5"/>
+    <ellipse cx="77" cy="152" rx="16" ry="9" fill="#0f62fe" stroke="#21272a" stroke-width="2.5"/>
+  </svg>
+  <span class="bob-label">IBM Bob</span>
+  <div class="mode-pills">
+    <span class="pill pill-agent">Agent</span>
+    <span class="pill pill-plan">Plan</span>
+    <span class="pill pill-ask">Ask</span>
+  </div>
+</div>
+
+<!-- ── IBM Bob — right panel (mirrored, slightly smaller) ───────────────── -->
+<div class="bob-panel right" aria-hidden="true">
+  <div class="mode-pills">
+    <span class="pill pill-agent">⚡ Build</span>
+    <span class="pill pill-plan">🗺 Design</span>
+    <span class="pill pill-ask">💡 Learn</span>
+  </div>
+  <svg viewBox="0 0 120 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="IBM Bob" style="transform:scaleX(-1)">
+    <defs>
+      <linearGradient id="helmetR" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0f62fe"/>
+        <stop offset="100%" stop-color="#8a3ffc"/>
+      </linearGradient>
+    </defs>
+    <ellipse cx="60" cy="38" rx="34" ry="10" fill="#21272a"/>
+    <path d="M26 44 Q26 14 60 14 Q94 14 94 44 Z" fill="url(#helmetR)" stroke="#21272a" stroke-width="3"/>
+    <rect x="28" y="41" width="64" height="8" rx="4" fill="url(#helmetR)" stroke="#21272a" stroke-width="2.5"/>
+    <rect x="52" y="16" width="16" height="6" rx="3" fill="#f2f4f8" stroke="#21272a" stroke-width="2"/>
+    <rect x="22" y="48" width="76" height="58" rx="14" fill="#f2f4f8" stroke="#21272a" stroke-width="3"/>
+    <rect x="10" y="64" width="14" height="20" rx="5" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <rect x="96" y="64" width="14" height="20" rx="5" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <circle cx="44" cy="70" r="8" fill="#21272a"/>
+    <circle cx="76" cy="70" r="8" fill="#21272a"/>
+    <circle cx="47" cy="67" r="2.5" fill="#f2f4f8"/>
+    <circle cx="79" cy="67" r="2.5" fill="#f2f4f8"/>
+    <path d="M44 90 Q60 102 76 90" fill="none" stroke="#21272a" stroke-width="3" stroke-linecap="round"/>
+    <rect x="28" y="108" width="64" height="40" rx="10" fill="#f2f4f8" stroke="#21272a" stroke-width="3"/>
+    <rect x="36" y="114" width="48" height="28" rx="6" fill="#dde1e7" stroke="#21272a" stroke-width="2"/>
+    <text x="60" y="133" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#0f62fe">&lt;/&gt;</text>
+    <rect x="10" y="112" width="16" height="28" rx="7" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <rect x="94" y="112" width="16" height="28" rx="7" fill="#f2f4f8" stroke="#21272a" stroke-width="2.5"/>
+    <ellipse cx="43" cy="152" rx="16" ry="9" fill="#0f62fe" stroke="#21272a" stroke-width="2.5"/>
+    <ellipse cx="77" cy="152" rx="16" ry="9" fill="#0f62fe" stroke="#21272a" stroke-width="2.5"/>
+  </svg>
+  <span class="bob-label">Hi, I'm Bob</span>
+</div>
+
 <div class="wrap">
 
   <!-- Brand header -->
