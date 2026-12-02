@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Event Portal Setup Wizard</title>
+<style>
+/* ── reset & base ─────────────────────────────────────────────────────── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#05072e;--surface:rgba(8,11,52,.88);--surface2:rgba(26,22,88,.85);
+  --border:#3b3f9c;--text:#f4f6ff;--muted:#aab4e8;
+  --accent:#3de6ff;--accent2:#e040fb;--ok:#24a148;--bad:#fa4d56;
+  --gold:#f1c21b;--radius:14px;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);
+  font:16px/1.6 -apple-system,"Segoe UI",system-ui,sans-serif}
+body{padding:0 0 80px;position:relative}
+body::before{content:"";position:fixed;inset:0;z-index:-1;
+  background:var(--bg) url("../assets/qualicon-bg.svg") center bottom/cover no-repeat}
+
+/* ── layout ───────────────────────────────────────────────────────────── */
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px}
+.brand{display:flex;align-items:center;gap:14px;margin-bottom:28px;justify-content:center}
+.brand img{width:64px;height:64px;border-radius:12px;
+  box-shadow:0 0 0 2px var(--accent),0 0 16px rgba(61,230,255,.5)}
+.brand h1{font-size:1.5rem;font-style:italic;font-weight:900;letter-spacing:.01em;
+  background:linear-gradient(180deg,#6ff0ff 10%,#e040fb 95%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;filter:drop-shadow(0 0 8px rgba(224,64,251,.4))}
+.brand .sub{color:var(--muted);font-size:.85rem}
+
+/* ── progress bar ─────────────────────────────────────────────────────── */
+.progress-wrap{margin-bottom:28px}
+.progress-labels{display:flex;justify-content:space-between;margin-bottom:6px}
+.progress-label{font-size:.72rem;color:var(--muted);cursor:pointer;transition:color .2s}
+.progress-label.active{color:var(--accent);font-weight:700}
+.progress-label.done{color:#6fdc8c}
+.track{height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+  border-radius:99px;transition:width .4s ease;
+  box-shadow:0 0 10px rgba(224,64,251,.6)}
+
+/* ── card / section ───────────────────────────────────────────────────── */
+.card{background:var(--surface);border:1.5px solid var(--accent);border-radius:var(--radius);
+  padding:24px;margin-bottom:20px;
+  box-shadow:0 0 0 1px rgba(224,64,251,.2),0 0 22px rgba(61,230,255,.12),
+             inset 0 0 28px rgba(60,40,170,.2);backdrop-filter:blur(3px)}
+.section{display:none}.section.active{display:block}
+.section-title{font-size:1.1rem;font-weight:800;color:var(--accent);margin-bottom:4px;
+  text-shadow:0 0 10px rgba(61,230,255,.5)}
+.section-num{font-size:.78rem;color:var(--muted);margin-bottom:16px}
+
+/* ── form elements ────────────────────────────────────────────────────── */
+.field{margin-bottom:18px}
+label{display:block;font-weight:600;font-size:.93rem;margin-bottom:6px}
+label .hint{font-weight:400;color:var(--muted);font-size:.82rem;display:block;margin-top:2px}
+input[type=text],input[type=email],input[type=url],input[type=number],
+select,textarea{
+  width:100%;padding:11px 14px;font-size:.95rem;color:var(--text);
+  background:rgba(4,6,36,.85);border:1px solid var(--border);border-radius:8px;
+  outline:none;transition:border-color .2s,box-shadow .2s;font-family:inherit}
+input:focus,select:focus,textarea:focus{
+  border-color:var(--accent);box-shadow:0 0 0 2px rgba(61,230,255,.25)}
+select option{background:#0a0d3a}
+textarea{resize:vertical;min-height:60px}
+
+/* ── toggle group (yes/no, choices) ──────────────────────────────────── */
+.toggle-group{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.toggle-btn{flex:1 1 160px;padding:11px 16px;border:1.5px solid var(--border);
+  border-radius:10px;background:rgba(14,14,66,.7);color:var(--text);
+  font-size:.9rem;font-weight:600;cursor:pointer;text-align:left;
+  transition:border-color .2s,background .2s,box-shadow .2s}
+.toggle-btn:hover{border-color:var(--accent);box-shadow:0 0 10px rgba(61,230,255,.25)}
+.toggle-btn.selected{border-color:var(--accent);background:rgba(35,80,190,.5);
+  box-shadow:0 0 14px rgba(61,230,255,.35)}
+.toggle-btn .tb-title{display:block;font-weight:700}
+.toggle-btn .tb-sub{display:block;font-size:.78rem;color:var(--muted);margin-top:3px}
+
+/* ── theme swatches ───────────────────────────────────────────────────── */
+.theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:4px}
+.theme-swatch{padding:14px 16px;border:2px solid transparent;border-radius:12px;
+  cursor:pointer;transition:border-color .2s,transform .15s}
+.theme-swatch:hover{transform:translateY(-2px)}
+.theme-swatch.selected{border-color:var(--accent);box-shadow:0 0 14px rgba(61,230,255,.4)}
+.swatch-name{font-weight:700;font-size:.9rem}
+.swatch-sub{font-size:.75rem;margin-top:2px}
+.swatch-bar{height:6px;border-radius:99px;margin-top:8px}
+
+/* ── nav buttons ──────────────────────────────────────────────────────── */
+.nav{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:12px 24px;
+  font-size:1rem;font-weight:700;border:0;border-radius:8px;cursor:pointer;
+  background:linear-gradient(90deg,#1fb6ff,#8a3ffc 55%,#e040fb);color:#fff;
+  box-shadow:0 0 18px rgba(224,64,251,.35);text-shadow:0 1px 2px rgba(0,0,0,.3);
+  letter-spacing:.02em;transition:filter .15s}
+.btn:hover{filter:brightness(1.12)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.secondary{background:rgba(26,22,88,.85);border:1.5px solid var(--border);
+  box-shadow:none;color:var(--text)}
+.btn.secondary:hover{border-color:var(--accent)}
+
+/* ── download page ────────────────────────────────────────────────────── */
+#section-done .file-card{background:rgba(14,14,66,.8);border:1.5px solid var(--border);
+  border-radius:12px;padding:16px 18px;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#section-done .file-card .fc-info .fc-name{font-weight:700;font-size:.95rem;
+  font-family:"SF Mono",Consolas,monospace;color:var(--accent)}
+#section-done .file-card .fc-info .fc-desc{font-size:.82rem;color:var(--muted);margin-top:3px}
+.dl-btn{padding:9px 18px;font-size:.85rem;white-space:nowrap}
+
+/* ── notice ───────────────────────────────────────────────────────────── */
+.notice{background:rgba(26,22,88,.9);border:1.5px solid var(--accent2);
+  border-radius:10px;padding:12px 16px;font-size:.88rem;margin-bottom:16px;
+  box-shadow:0 0 16px rgba(224,64,251,.2)}
+.notice strong{color:var(--accent2)}
+.warn-notice{border-color:var(--bad);background:rgba(58,22,25,.85)}
+.warn-notice strong{color:#ff8389}
+
+/* ── step indicator ───────────────────────────────────────────────────── */
+.steps-list{margin:16px 0 0;padding:0;list-style:none}
+.steps-list li{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px;font-size:.88rem}
+.steps-list .sn{background:var(--accent);color:#000;border-radius:50%;
+  width:22px;height:22px;font-size:.75rem;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+.steps-list code{background:rgba(255,255,255,.08);border:1px solid var(--border);
+  border-radius:4px;padding:1px 5px;font-size:.82rem}
+
+/* ── responsive ───────────────────────────────────────────────────────── */
+@media(max-width:520px){
+  .theme-grid{grid-template-columns:1fr}
+  .toggle-group{flex-direction:column}
+  .toggle-btn{flex:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Brand header -->
+  <div class="brand">
+    <img src="../assets/bob-logo.png" alt="IBM Bob" onerror="this.style.display='none'">
+    <div>
+      <h1>Event Portal Setup</h1>
+      <div class="sub">Browser wizard — no terminal required</div>
+    </div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="progress-labels" id="progress-labels"></div>
+    <div class="track"><div class="fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- ── SECTION 1: Event Basics ──────────────────────────────────────── -->
+  <div class="section active card" id="section-1">
+    <div class="section-title">Event Basics</div>
+    <div class="section-num">Step 1 of 7</div>
+
+    <div class="field">
+      <label for="eventName">Event name
+        <span class="hint">Shown in page titles and headings</span>
+      </label>
+      <input type="text" id="eventName" placeholder="UKI Copilot Day 2027" value="My Tech Quiz 2026" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="eventTagline">Tagline
+        <span class="hint">Short strapline shown under the main heading</span>
+      </label>
+      <input type="text" id="eventTagline" placeholder="Beat the quiz. Build the skills." value="Beat the quiz. Build the skills." maxlength="120">
+    </div>
+    <div class="field">
+      <label for="eventContact">Organiser contact email
+        <span class="hint">Shown in the participant privacy notice</span>
+      </label>
+      <input type="email" id="eventContact" placeholder="organiser@ibm.com" value="">
+    </div>
+    <div class="field">
+      <label for="eventYear">Event year</label>
+      <input type="number" id="eventYear" value="2026" min="2024" max="2040" style="max-width:120px">
+    </div>
+    <div class="field">
+      <label for="retentionDays">Days until participant data is deleted
+        <span class="hint">Communicated in the privacy notice. 7 is a reasonable default.</span>
+      </label>
+      <input type="number" id="retentionDays" value="7" min="1" max="365" style="max-width:120px">
+    </div>
+    <div class="nav">
+      <button class="btn" onclick="goTo(2)">Next: Technology ›</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION 2: Technology ────────────────────────────────────────── -->
+  <div class="section card" id="section-2">
+    <div class="section-title">Technology</div>
+    <div class="section-num">Step 2 of 7</div>
+    <div class="notice">This sets the logo alt-text, quiz branding and workshop context. The portal works for any technology — IBM Bob, GitHub Copilot, Playwright, watsonx, and more.</div>
+
+    <div class="field">
+      <label for="techName">Technology being quizzed / demonstrated</label>
+      <input type="text" id="techName" placeholder="IBM Bob" value="IBM Bob" maxlength="60">
+    </div>
+    <div class="field">
+      <label for="techLogoFile">Logo filename in <code>assets/</code>
+        <span class="hint">Replace <code>assets/bob-logo.png</code> with your logo file, then enter the filename here. Square PNG, 200×200 px or larger.</span>
+      </label>
+      <input type="text" id="techLogoFile" placeholder="bob-logo.png" value="bob-logo.png" maxlength="80">
+    </div>
+    <div class="field">
+      <label for="badgeFile">Event badge filename in <code>assets/</code>
+        <span class="hint">Replace <code>assets/qualicon-badge.svg</code> with your event badge, or keep the default.</span>
+      </label>
+      <input type="text" id="badgeFile" placeholder="event-badge.svg" value="event-badge.svg" maxlength="80">
+    </div>
+    <div class="nav">
+      <button class="btn secondary" onclick="goTo(1)">‹ Back</button>
+      <button class="btn" onclick="goTo(3)">Next: Participants ›</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION 3: Email ─────────────────────────────────────────────── -->
+  <div class="section card" id="section-3">
+    <div class="section-title">Participant Email</div>
+    <div class="section-num">Step 3 of 7</div>
+
+    <div class="field">
+      <label for="emailDomains">Allowed email domains
+        <span class="hint">Comma-separated, e.g. <code>ibm.com,acme.com</code>. Leave blank to allow any email address.</span>
+      </label>
+      <input type="text" id="emailDomains" placeholder="ibm.com" value="ibm.com" maxlength="200">
+    </div>
+    <div id="emailRegexPreview" class="notice" style="font-family:monospace;font-size:.82rem;word-break:break-all"></div>
+    <div class="nav">
+      <button class="btn secondary" onclick="goTo(2)">‹ Back</button>
+      <button class="btn" onclick="goTo(4)">Next: Quiz ›</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION 4: Quiz ──────────────────────────────────────────────── -->
+  <div class="section card" id="section-4">
+    <div class="section-title">Quiz Settings</div>
+    <div class="section-num">Step 4 of 7</div>
+
+    <div class="field">
+      <label>Include a timed quiz?</label>
+      <div class="toggle-group">
+        <button class="toggle-btn selected" data-group="includeQuiz" data-value="yes" onclick="pick(this)">
+          <span class="tb-title">Yes</span>
+          <span class="tb-sub">Multiple-choice, live leaderboard, podium ceremony</span>
+        </button>
+        <button class="toggle-btn" data-group="includeQuiz" data-value="no" onclick="pick(this)">
+          <span class="tb-title">No — workshop only</span>
+          <span class="tb-sub">Skip the quiz, go straight to the hands-on session</span>
+        </button>
+      </div>
+    </div>
+    <div id="quiz-fields">
+      <div class="field">
+        <label for="quizTitle">Quiz page title</label>
+        <input type="text" id="quizTitle" placeholder="Tech Quiz Challenge" value="Tech Quiz Challenge" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="quizSeconds">Time box in seconds
+          <span class="hint">Guide: 15 s per question. 10 q → 150 s · 12 q → 180 s · 15 q → 225 s</span>
+        </label>
+        <input type="number" id="quizSeconds" value="180" min="60" max="900" style="max-width:120px">
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn secondary" onclick="goTo(3)">‹ Back</button>
+      <button class="btn" onclick="goTo(5)">Next: Workshop ›</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION 5: Workshop ──────────────────────────────────────────── -->
+  <div class="section card" id="section-5">
+    <div class="section-title">Hands-On Workshop</div>
+    <div class="section-num">Step 5 of 7</div>
+
+    <div class="field">
+      <label>Include a hands-on workshop?</label>
+      <div class="toggle-group">
+        <button class="toggle-btn selected" data-group="includeWorkshop" data-value="yes" onclick="pick(this)">
+          <span class="tb-title">Yes</span>
+          <span class="tb-sub">Step-by-step guide with live progress monitor</span>
+        </button>
+        <button class="toggle-btn" data-group="includeWorkshop" data-value="no" onclick="pick(this)">
+          <span class="tb-title">No — quiz only</span>
+          <span class="tb-sub">Just the timed knowledge quiz</span>
+        </button>
+      </div>
+    </div>
+    <div id="workshop-fields">
+      <div class="field">
+        <label for="workshopTitle">Workshop page title</label>
+        <input type="text" id="workshopTitle" placeholder="Hands-On Workshop" value="Hands-On Workshop" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="selfPacedUrl">Self-paced URL <span style="font-weight:400;color:var(--muted)">(optional)</span>
+          <span class="hint">Post-event open-access link — no timer, no login. Leave blank if not needed.</span>
+        </label>
+        <input type="url" id="selfPacedUrl" placeholder="https://your-org.github.io/workshop?self=1" value="">
+      </div>
+    </div>
+    <div class="nav">
+      <button class="btn secondary" onclick="goTo(4)">‹ Back</button>
+      <button class="btn" onclick="goTo(6)">Next: Backend ›</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION 6: Backend ───────────────────────────────────────────── -->
+  <div class="section card" id="section-6">
+    <div class="section-title">Backend / Database</div>
+    <div class="section-num">Step 6 of 7</div>
+
+    <div class="field">
+      <label>Backend type</label>
+      <div class="toggle-group">
+        <button class="toggle-btn selected" data-group="backend" data-value="supabase" onclick="pick(this)">
+          <span class="tb-title">Supabase (recommended)</span>
+          <span class="tb-sub">Free tier · managed PostgreSQL · live leaderboard · progress saving</span>
+        </button>
+        <button class="toggle-btn" data-group="backend" data-value="none" onclick="pick(this)">
+          <span class="tb-title">No backend</span>
+          <span class="tb-sub">Static placeholder only — no live features</span>
+        </button>
+      </div>
+    </div>
+    <div id="supabase-fields">
+      <div class="notice">Create a free project at <strong>supabase.com</strong>, then copy the values from Project Settings → API.</div>
+      <div class="field">
+        <label for="supabaseUrl">Supabase Project URL
+          <span class="hint">Format: <code>https://XXXXXXXXXXXX.supabase.co</code></span>
+        </label>
+        <input type="url" id="supabaseUrl" placeholder="https://YOUR-PROJECT-REF.supabase.co" value="">
+      </div>
+      <div class="field">
+        <label for="supabaseAnonKey">Supabase anon (public) key
+          <span class="hint">Starts with <code>sb_publishable_</code> or <code>eyJ</code>. This is public by design — it can only call the quiz RPC functions.</span>
+        </label>
+        <input type="text" id="supabaseAnonKey" placeholder="sb_publishable_..." value="" autocomplete="off">
+      </div>
+      <div class="notice warn-notice"><strong>⚠ Anon key only.</strong> Never enter your <code>service_role</code> or <code>sb_secret_</code> key here. Those stay in Supabase only.</div>
+    </div>
+    <div class="nav">
+      <button class="btn secondary" onclick="goTo(5)">‹ Back</button>
+      <button class="btn" onclick="goTo(7)">Next: Hosting &amp; Theme ›</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION 7: Hosting & Theme ───────────────────────────────────── -->
+  <div class="section card" id="section-7">
+    <div class="section-title">Hosting &amp; Theme</div>
+    <div class="section-num">Step 7 of 7</div>
+
+    <div class="field">
+      <label>Where will you host this?</label>
+      <div class="toggle-group" style="flex-direction:column">
+        <button class="toggle-btn selected" data-group="hosting" data-value="gh-pages-personal" onclick="pick(this);updateHostingFields()">
+          <span class="tb-title">GitHub Pages — personal account</span>
+          <span class="tb-sub">github.com/YOUR-USERNAME/REPO → YOUR-USERNAME.github.io/REPO</span>
+        </button>
+        <button class="toggle-btn" data-group="hosting" data-value="gh-pages-org" onclick="pick(this);updateHostingFields()">
+          <span class="tb-title">GitHub Pages — organisation</span>
+          <span class="tb-sub">github.com/YOUR-ORG/REPO → YOUR-ORG.github.io/REPO</span>
+        </button>
+        <button class="toggle-btn" data-group="hosting" data-value="gh-pages-ibm" onclick="pick(this);updateHostingFields()">
+          <span class="tb-title">GitHub Pages — IBM Enterprise</span>
+          <span class="tb-sub">github.ibm.com/YOUR-ORG/REPO → pages.github.ibm.com/YOUR-ORG/REPO</span>
+        </button>
+        <button class="toggle-btn" data-group="hosting" data-value="other" onclick="pick(this);updateHostingFields()">
+          <span class="tb-title">Other / configure manually</span>
+          <span class="tb-sub">Netlify, Vercel, any static host</span>
+        </button>
+      </div>
+    </div>
+    <div id="hosting-fields">
+      <div class="field">
+        <label for="ghOrg" id="ghOrgLabel">GitHub organisation or username</label>
+        <input type="text" id="ghOrg" placeholder="satishkumar-sarathi-pillai" value="" maxlength="80">
+      </div>
+      <div class="field">
+        <label for="ghRepo">Repository name</label>
+        <input type="text" id="ghRepo" placeholder="event-quiz" value="event-quiz" maxlength="80">
+      </div>
+      <div id="base-url-preview" class="notice" style="font-size:.85rem"></div>
+    </div>
+
+    <div class="field" style="margin-top:20px">
+      <label>Colour theme</label>
+      <div class="theme-grid">
+        <button class="theme-swatch selected" data-group="theme" data-value="synthwave" onclick="pick(this)"
+          style="background:linear-gradient(135deg,#05072e,#1a0a40);border-color:var(--accent)">
+          <div class="swatch-name" style="color:#3de6ff">Synthwave</div>
+          <div class="swatch-sub" style="color:#aab4e8">Neon night sky · cyan &amp; pink</div>
+          <div class="swatch-bar" style="background:linear-gradient(90deg,#3de6ff,#e040fb)"></div>
+        </button>
+        <button class="theme-swatch" data-group="theme" data-value="corporate" onclick="pick(this)"
+          style="background:linear-gradient(135deg,#f4f4f4,#e8e8e8)">
+          <div class="swatch-name" style="color:#0f62fe">Corporate Blue</div>
+          <div class="swatch-sub" style="color:#525252">Clean IBM-style · blue &amp; white</div>
+          <div class="swatch-bar" style="background:linear-gradient(90deg,#0f62fe,#8a3ffc)"></div>
+        </button>
+        <button class="theme-swatch" data-group="theme" data-value="forest" onclick="pick(this)"
+          style="background:linear-gradient(135deg,#071a0f,#0a2c14)">
+          <div class="swatch-name" style="color:#52b788">Forest Green</div>
+          <div class="swatch-sub" style="color:#95d5b2">Calm · accessible</div>
+          <div class="swatch-bar" style="background:linear-gradient(90deg,#52b788,#b7e4c7)"></div>
+        </button>
+        <button class="theme-swatch" data-group="theme" data-value="amber" onclick="pick(this)"
+          style="background:linear-gradient(135deg,#1a0a00,#3c1e00)">
+          <div class="swatch-name" style="color:#f59e0b">Warm Amber</div>
+          <div class="swatch-sub" style="color:#fcd34d">High-energy · hackathon feel</div>
+          <div class="swatch-bar" style="background:linear-gradient(90deg,#f59e0b,#ef4444)"></div>
+        </button>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn secondary" onclick="goTo(6)">‹ Back</button>
+      <button class="btn" onclick="generate()">✦ Generate my files</button>
+    </div>
+  </div>
+
+  <!-- ── SECTION DONE: Download ────────────────────────────────────────── -->
+  <div class="section card" id="section-done">
+    <div class="section-title">Your files are ready</div>
+    <div class="section-num">Download each file and place it in the correct location in your repository.</div>
+
+    <div id="file-list" style="margin:20px 0"></div>
+
+    <div class="notice" style="margin-top:8px">
+      <strong>What to do next:</strong>
+      <ol class="steps-list" style="margin-top:10px">
+        <li><span class="sn">1</span><div>Place each downloaded file in the path shown. <code>config.js</code> and <code>event-theme.css</code> go in the repo root and <code>assets/</code> respectively.</div></li>
+        <li><span class="sn">2</span><div>In Supabase SQL Editor, run <code>supabase/schema.sql</code>, then set your two secrets:<br>
+          <code>insert into quiz.config (key,value) values ('email_hmac_key','YOUR-SECRET'),('host_code','YOUR-CODE');</code></div></li>
+        <li><span class="sn">3</span><div>Edit <code>supabase/seed_questions.sql</code> with your questions, then run it in the SQL Editor.</div></li>
+        <li><span class="sn">4</span><div>Add <code>&lt;link rel="stylesheet" href="assets/event-theme.css"&gt;</code> after <code>styles.css</code> in every HTML page's <code>&lt;head&gt;</code>.</div></li>
+        <li><span class="sn">5</span><div>Push to GitHub and enable Pages (repo Settings → Pages, source: branch <code>main</code>, folder <code>/</code>).</div></li>
+        <li><span class="sn">6</span><div>Open the site in an incognito window, register and take the quiz. Check <code>/presenter.html</code> and <code>/workshop-live.html</code> on the big screen.</div></li>
+      </ol>
+    </div>
+
+    <div class="nav" style="margin-top:20px">
+      <button class="btn secondary" onclick="goTo(7)">‹ Edit answers</button>
+      <button class="btn" onclick="downloadAll()">⬇ Download all files</button>
+    </div>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+"use strict";
+
+// ── State ─────────────────────────────────────────────────────────────────────
+var TOTAL = 7;
+var currentSection = 1;
+
+var SECTION_NAMES = ["Event Basics","Technology","Participants","Quiz","Workshop","Backend","Hosting & Theme"];
+
+var THEMES = {
+  synthwave:{
+    label:"Synthwave",
+    css:"/* Synthwave theme — generated by setup.html */\n:root {\n  --bg: #05072e; --surface: rgba(8, 11, 52, .86); --surface2: rgba(26, 22, 88, .85);\n  --border: #3b3f9c; --text: #f4f6ff; --muted: #aab4e8;\n  --accent: #3de6ff; --accent2: #e040fb;\n  --neon-cyan: #3de6ff; --neon-pink: #e040fb;\n  --ok: #24a148; --okbg: #12301e; --bad: #fa4d56; --badbg: #3a1619; --gold: #f1c21b;\n}"
+  },
+  corporate:{
+    label:"Corporate Blue",
+    css:"/* Corporate blue theme — generated by setup.html */\n:root {\n  --bg: #f4f4f4; --surface: #ffffff; --surface2: #e8e8e8;\n  --border: #c6c6c6; --text: #161616; --muted: #525252;\n  --accent: #0f62fe; --accent2: #8a3ffc;\n  --neon-cyan: #0f62fe; --neon-pink: #8a3ffc;\n  --ok: #198038; --okbg: #defbe6; --bad: #da1e28; --badbg: #fff1f1; --gold: #f1c21b;\n}"
+  },
+  forest:{
+    label:"Forest Green",
+    css:"/* Forest green theme — generated by setup.html */\n:root {\n  --bg: #071a0f; --surface: rgba(10, 36, 20, .9); --surface2: rgba(18, 56, 32, .85);\n  --border: #2d6a4f; --text: #f0faf4; --muted: #95d5b2;\n  --accent: #52b788; --accent2: #b7e4c7;\n  --neon-cyan: #52b788; --neon-pink: #b7e4c7;\n  --ok: #52b788; --okbg: #0a2c14; --bad: #e63946; --badbg: #3a0a0f; --gold: #ffd60a;\n}"
+  },
+  amber:{
+    label:"Warm Amber",
+    css:"/* Warm amber theme — generated by setup.html */\n:root {\n  --bg: #1a0a00; --surface: rgba(40, 20, 0, .88); --surface2: rgba(60, 30, 0, .85);\n  --border: #92400e; --text: #fffbeb; --muted: #fcd34d;\n  --accent: #f59e0b; --accent2: #ef4444;\n  --neon-cyan: #f59e0b; --neon-pink: #ef4444;\n  --ok: #22c55e; --okbg: #052e16; --bad: #ef4444; --badbg: #3a0a0f; --gold: #fbbf24;\n}"
+  }
+};
+
+// ── Progress bar ──────────────────────────────────────────────────────────────
+function renderProgress(active) {
+  var labelsEl = document.getElementById("progress-labels");
+  var fillEl   = document.getElementById("progress-fill");
+  labelsEl.innerHTML = "";
+  SECTION_NAMES.forEach(function(name, i) {
+    var n = i + 1;
+    var span = document.createElement("span");
+    span.className = "progress-label" + (n === active ? " active" : n < active ? " done" : "");
+    span.textContent = n + ". " + name;
+    span.onclick = (function(num){ return function(){ if(num < active) goTo(num); }; })(n);
+    labelsEl.appendChild(span);
+  });
+  fillEl.style.width = (Math.max(0, active - 1) / TOTAL * 100) + "%";
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+function goTo(n) {
+  document.getElementById("section-" + currentSection).classList.remove("active");
+  if (n > TOTAL) {
+    document.getElementById("section-done").classList.remove("active");
+    document.getElementById("section-done").classList.add("active");
+    renderProgress(TOTAL + 1);
+  } else {
+    document.getElementById("section-" + n).classList.add("active");
+    renderProgress(n);
+  }
+  currentSection = n;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  // Live-update dependent fields
+  if (n === 3) updateEmailPreview();
+  if (n === 7) updateHostingFields();
+}
+
+// ── Toggle buttons ────────────────────────────────────────────────────────────
+function pick(btn) {
+  var group = btn.dataset.group;
+  document.querySelectorAll('[data-group="' + group + '"]').forEach(function(b) {
+    b.classList.remove("selected");
+  });
+  btn.classList.add("selected");
+  // Show/hide conditional fields
+  if (group === "includeQuiz") {
+    document.getElementById("quiz-fields").style.display =
+      btn.dataset.value === "yes" ? "block" : "none";
+  }
+  if (group === "includeWorkshop") {
+    document.getElementById("workshop-fields").style.display =
+      btn.dataset.value === "yes" ? "block" : "none";
+  }
+  if (group === "backend") {
+    document.getElementById("supabase-fields").style.display =
+      btn.dataset.value === "supabase" ? "block" : "none";
+  }
+}
+
+function getSelected(group) {
+  var el = document.querySelector('[data-group="' + group + '"].selected');
+  return el ? el.dataset.value : "";
+}
+
+// ── Email regex builder ───────────────────────────────────────────────────────
+function buildEmailRegex(raw) {
+  var parts = raw.split(",").map(function(d){ return d.trim().replace(/\./g,"\\.");}).filter(Boolean);
+  if (!parts.length) return "^[a-z0-9._%+'\\-]+@([a-z0-9-]+\\.)*[a-z0-9-]+\\.[a-z]{2,}$";
+  return "^[a-z0-9._%+'\\-]+@(" + parts.join("|") + ")$";
+}
+
+function updateEmailPreview() {
+  var raw = document.getElementById("emailDomains").value;
+  var regex = buildEmailRegex(raw);
+  var preview = document.getElementById("emailRegexPreview");
+  preview.textContent = "Generated regex: " + regex;
+}
+document.getElementById("emailDomains").addEventListener("input", updateEmailPreview);
+updateEmailPreview();
+
+// ── Hosting URL preview ───────────────────────────────────────────────────────
+function updateHostingFields() {
+  var type = getSelected("hosting");
+  var hostsFields = document.getElementById("hosting-fields");
+  var orgLabel    = document.getElementById("ghOrgLabel");
+  hostsFields.style.display = type === "other" ? "none" : "block";
+  if (type === "gh-pages-ibm") {
+    orgLabel.textContent = "IBM Enterprise GitHub organisation or username";
+  } else {
+    orgLabel.textContent = "GitHub organisation or username";
+  }
+  updateBaseUrlPreview();
+}
+
+function updateBaseUrlPreview() {
+  var type  = getSelected("hosting");
+  var org   = document.getElementById("ghOrg").value.trim();
+  var repo  = document.getElementById("ghRepo").value.trim();
+  var preview = document.getElementById("base-url-preview");
+  if (!org || !repo || type === "other") { preview.textContent = ""; return; }
+  var url;
+  if (type === "gh-pages-ibm") {
+    url = "https://pages.github.ibm.com/" + org + "/" + repo;
+  } else if (repo === org + ".github.io" || org.endsWith(".github.io")) {
+    url = "https://" + org + ".github.io";
+  } else {
+    url = "https://" + org + ".github.io/" + repo;
+  }
+  preview.textContent = "Expected URL: " + url;
+}
+
+document.getElementById("ghOrg").addEventListener("input", updateBaseUrlPreview);
+document.getElementById("ghRepo").addEventListener("input", updateBaseUrlPreview);
+
+// ── Collect values ────────────────────────────────────────────────────────────
+function val(id) { return (document.getElementById(id)||{}).value||""; }
+
+function collectBaseUrl() {
+  var type = getSelected("hosting");
+  var org  = val("ghOrg").trim();
+  var repo = val("ghRepo").trim();
+  if (!org || !repo || type === "other") return "";
+  if (type === "gh-pages-ibm") return "https://pages.github.ibm.com/" + org + "/" + repo;
+  if (repo === org + ".github.io" || org.endsWith(".github.io")) return "https://" + org + ".github.io";
+  return "https://" + org + ".github.io/" + repo;
+}
+
+// ── File generators ───────────────────────────────────────────────────────────
+function genConfigJs() {
+  var emailDomains = val("emailDomains").trim();
+  var emailRegex   = buildEmailRegex(emailDomains);
+  var emailHint    = emailDomains ? "you@" + emailDomains.split(",")[0].trim() : "you@example.com";
+  var supabaseUrl  = getSelected("backend") === "supabase" ? val("supabaseUrl").trim() : "https://YOUR-PROJECT-REF.supabase.co";
+  var anonKey      = getSelected("backend") === "supabase" ? val("supabaseAnonKey").trim() : "YOUR-SUPABASE-ANON-KEY";
+  var today        = new Date().toISOString().slice(0,10);
+  return [
+    "// Public, browser-safe settings — generated by setup.html on " + today,
+    "// Run node template/setup.js for the terminal equivalent.",
+    "// The anon key is designed to be public. Never put a secret/service_role key here.",
+    "window.BOB_QUIZ_CONFIG = {",
+    "  SUPABASE_URL:      \"" + supabaseUrl + "\",",
+    "  SUPABASE_ANON_KEY: \"" + anonKey + "\",",
+    "",
+    "  // ── Event metadata",
+    "  EVENT_NAME:        \"" + val("eventName")    + "\",",
+    "  EVENT_TAGLINE:     \"" + val("eventTagline") + "\",",
+    "  EVENT_YEAR:        \"" + val("eventYear")    + "\",",
+    "  EVENT_CONTACT:     \"" + val("eventContact") + "\",",
+    "  TECH_NAME:         \"" + val("techName")     + "\",",
+    "  LOGO_FILE:         \"assets/" + val("techLogoFile") + "\",",
+    "  BADGE_FILE:        \"assets/" + val("badgeFile")    + "\",",
+    "  DATA_RETENTION_DAYS: " + (parseInt(val("retentionDays"),10)||7) + ",",
+    "",
+    "  // ── Email validation",
+    "  EMAIL_DOMAINS:     \"" + emailDomains + "\",",
+    "  EMAIL_REGEX:       \"" + emailRegex   + "\",",
+    "  EMAIL_HINT:        \"" + emailHint    + "\",",
+    "",
+    "  // ── Quiz",
+    "  INCLUDE_QUIZ:      " + (getSelected("includeQuiz") !== "no") + ",",
+    "  QUIZ_TITLE:        \"" + val("quizTitle")    + "\",",
+    "  QUIZ_SECONDS:      " + (parseInt(val("quizSeconds"),10)||180) + ",",
+    "",
+    "  // ── Workshop",
+    "  INCLUDE_WORKSHOP:  " + (getSelected("includeWorkshop") !== "no") + ",",
+    "  WORKSHOP_TITLE:    \"" + val("workshopTitle") + "\",",
+    "  SELF_PACED_URL:    \"" + val("selfPacedUrl")  + "\",",
+    "",
+    "  // ── Hosting",
+    "  BASE_URL:          \"" + collectBaseUrl() + "\"",
+    "};",
+    ""
+  ].join("\n");
+}
+
+function genThemeCss() {
+  var key = getSelected("theme") || "synthwave";
+  return THEMES[key].css + "\n\n/* ── Event identity overrides — edit freely */\n";
+}
+
+function genSeedSql() {
+  var tech = val("techName") || "Your Technology";
+  var name = val("eventName") || "My Event";
+  return [
+    "-- " + name + " — Question bank",
+    "-- Generated by setup.html. Edit with your questions, then run in Supabase SQL Editor.",
+    "-- This file is git-ignored. Never commit the answer key.",
+    "--",
+    "-- kind    : 'single' (one correct answer) or 'multi' (two or more)",
+    "-- options : exactly four items with keys a, b, c, d",
+    "-- correct : Postgres text array, e.g. '{b}' or '{a,c}'",
+    "",
+    "insert into quiz.questions (id, position, prompt, kind, options, correct, explanation) values",
+    "",
+    "-- ── Question 1",
+    "(1, 1,",
+    " 'Replace with your first question about " + tech + "?',",
+    " 'single',",
+    " '[{\"key\":\"a\",\"text\":\"Option A\"},{\"key\":\"b\",\"text\":\"Option B\"},{\"key\":\"c\",\"text\":\"Option C\"},{\"key\":\"d\",\"text\":\"Option D\"}]',",
+    " '{b}',",
+    " 'Explanation: why is B correct?'),",
+    "",
+    "-- ── Question 2",
+    "(2, 2,",
+    " 'Select ALL that apply — replace with your question.',",
+    " 'multi',",
+    " '[{\"key\":\"a\",\"text\":\"Option A\"},{\"key\":\"b\",\"text\":\"Option B\"},{\"key\":\"c\",\"text\":\"Option C\"},{\"key\":\"d\",\"text\":\"Option D\"}]',",
+    " '{a,c}',",
+    " 'Explanation: A and C are correct because…')",
+    "",
+    "-- Add more questions. Keep IDs unique. Aim for ~15 s per question.",
+    "",
+    "on conflict (id) do update set",
+    "  position    = excluded.position,",
+    "  prompt      = excluded.prompt,",
+    "  kind        = excluded.kind,",
+    "  options     = excluded.options,",
+    "  correct     = excluded.correct,",
+    "  explanation = excluded.explanation;",
+    ""
+  ].join("\n");
+}
+
+function genEnvExample() {
+  return [
+    "# Secrets that must NEVER go in config.js or any committed file.",
+    "# Set these in the Supabase SQL Editor (see template/TEMPLATE_GUIDE.md).",
+    "#",
+    "EMAIL_HMAC_KEY=A-LONG-RANDOM-SECRET-MINIMUM-16-CHARS",
+    "HOST_CODE=YOUR-PRIVATE-HOST-CODE-8-CHARS-MINIMUM",
+    "#",
+    "# Supabase service_role key (migration only — NEVER in browser):",
+    "# SUPABASE_SERVICE_ROLE_KEY=sb_secret_...",
+    ""
+  ].join("\n");
+}
+
+// ── Download helpers ──────────────────────────────────────────────────────────
+function downloadText(filename, text) {
+  var blob = new Blob([text], {type:"text/plain"});
+  var url  = URL.createObjectURL(blob);
+  var a    = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+}
+
+var generatedFiles = [];
+
+function generate() {
+  generatedFiles = [
+    { name: "config.js",                    path: "config.js (repo root)",                 content: genConfigJs()  },
+    { name: "event-theme.css",              path: "assets/event-theme.css",                content: genThemeCss()  },
+    { name: "seed_questions.sql",           path: "supabase/seed_questions.sql (edit before running!)", content: genSeedSql() },
+    { name: ".env.example",                 path: ".env.example (repo root)",               content: genEnvExample()}
+  ];
+
+  var list = document.getElementById("file-list");
+  list.innerHTML = "";
+  generatedFiles.forEach(function(f) {
+    var card = document.createElement("div");
+    card.className = "file-card";
+    card.innerHTML =
+      '<div class="fc-info"><div class="fc-name">' + f.name + '</div>' +
+      '<div class="fc-desc">Place at: <code>' + f.path + '</code></div></div>' +
+      '<button class="btn dl-btn" onclick="downloadText(\'' + f.name + '\',generatedFiles[' +
+      generatedFiles.indexOf(f) + '].content)">⬇ Download</button>';
+    list.appendChild(card);
+  });
+
+  // Hide current section, show done
+  document.getElementById("section-" + currentSection).classList.remove("active");
+  document.getElementById("section-done").classList.add("active");
+  renderProgress(TOTAL + 1);
+  window.scrollTo({ top:0, behavior:"smooth" });
+}
+
+function downloadAll() {
+  generatedFiles.forEach(function(f, i) {
+    setTimeout(function(){ downloadText(f.name, f.content); }, i * 300);
+  });
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderProgress(1);
+updateHostingFields();
+</script>
+</body>
+</html>
