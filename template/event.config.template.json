@@ -1,0 +1,96 @@
+{
+  "_comment": "event.config.template.json — copy this to event.config.json, fill in your values, then run: node template/setup.js --config event.config.json for a non-interactive setup. All fields that the wizard asks for are present here.",
+
+  "event": {
+    "name":           "My Tech Quiz 2026",
+    "tagline":        "Beat the quiz. Build the skills.",
+    "year":           "2026",
+    "contact_email":  "organiser@example.com",
+    "data_retention_days": 7
+  },
+
+  "technology": {
+    "name":       "IBM Bob",
+    "_comment":   "Replace bob-logo.png with your technology logo file (place it in assets/).",
+    "logo_file":  "bob-logo.png",
+    "_comment2":  "Replace event-badge.svg with your event badge file (place it in assets/).",
+    "badge_file": "event-badge.svg"
+  },
+
+  "participants": {
+    "_comment":    "Allowed email domains. Set to [] to allow any address.",
+    "email_domains": ["ibm.com"],
+    "_comment2":   "Display hint shown in the email input placeholder.",
+    "email_hint":  "you@ibm.com"
+  },
+
+  "quiz": {
+    "enabled":          true,
+    "title":            "Tech Quiz Challenge",
+    "_comment":         "Time box in seconds. 12 questions → 180 s (15 s/question) is a good default.",
+    "time_seconds":     180,
+    "_comment2":        "Number of questions. Must match the rows in seed_questions.sql.",
+    "question_count":   12
+  },
+
+  "workshop": {
+    "enabled":          true,
+    "title":            "Hands-On Workshop",
+    "_comment":         "URL for the self-paced version (no timer, no login). Leave empty to disable.",
+    "self_paced_url":   "https://YOUR-ORG.github.io/workshop?self=1",
+    "_comment2":        "Whether the workshop requires the quiz to be completed first.",
+    "requires_quiz":    true
+  },
+
+  "backend": {
+    "_comment":   "Options: 'supabase' | 'none'. 'none' disables all server features (leaderboard, progress saving).",
+    "type":        "supabase",
+    "_comment2":  "Find these in Supabase → Project Settings → API. Never use the service_role key here.",
+    "supabase_url":      "https://YOUR-PROJECT-REF.supabase.co",
+    "supabase_anon_key": "YOUR-SUPABASE-ANON-KEY"
+  },
+
+  "hosting": {
+    "_comment":  "Options: 'gh-pages-personal' | 'gh-pages-org' | 'gh-pages-ibm' | 'other'.",
+    "type":        "gh-pages-org",
+    "org_or_user": "YOUR-ORG",
+    "repo":        "event-quiz",
+    "_comment2":  "Leave base_url blank to auto-derive it from org_or_user and repo.",
+    "base_url":    ""
+  },
+
+  "theme": {
+    "_comment": "Options: 'synthwave' | 'corporate' | 'forest' | 'amber'.",
+    "preset":    "synthwave",
+    "_comment2": "Override individual CSS custom properties here. These are merged on top of the preset.",
+    "overrides": {
+      "--accent":  "",
+      "--accent2": "",
+      "--bg":      ""
+    }
+  },
+
+  "quiz_content_examples": {
+    "_comment": "This section is for documentation only — it shows the question format used in seed_questions.sql. Remove before using this file in CI.",
+    "format": {
+      "id":          "integer — unique, used as a stable key",
+      "position":    "integer — display order (1-based)",
+      "prompt":      "string — the question text",
+      "kind":        "'single' or 'multi'",
+      "options":     "[{key: a|b|c|d, text: string}, ...] — exactly four options",
+      "correct":     "'{a}' or '{a,c}' — Postgres text array notation",
+      "explanation": "string — shown to the participant after submission"
+    }
+  },
+
+  "workshop_content_examples": {
+    "_comment": "This section is for documentation only. Remove before using in CI.",
+    "step_format": {
+      "id":          "s1 … s99 — referenced in workshop_progress.done[]",
+      "title":       "string — step heading in the guide",
+      "prompt":      "string — the Bob prompt participants paste",
+      "path":        "'A' (live Jira/MCP) | 'B' (repo fallback) | 'both'",
+      "checkpoint":  "boolean — if true, participant must click 'Mark done' to advance"
+    }
+  }
+}

@@ -16,3 +16,7 @@ tests/
 
 # Facilitator material (local only, not published)
 facilitator/
+
+# Non-interactive config file — may contain path hints or org names the user wants private.
+# Remove this line if your event.config.json contains no sensitive information.
+event.config.json

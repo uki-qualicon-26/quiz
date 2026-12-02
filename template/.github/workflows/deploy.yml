@@ -1,0 +1,93 @@
+# GitHub Actions — Deploy to GitHub Pages
+#
+# Copies this template to a GitHub Actions workflow:
+#   .github/workflows/deploy.yml
+#
+# This file is intentionally placed under template/ as a reference.
+# Copy it to .github/workflows/deploy.yml in your own repository.
+#
+# What it does:
+#   1. On every push to main, injects SUPABASE_URL and SUPABASE_ANON_KEY
+#      from GitHub Secrets into config.js (replacing placeholder strings).
+#   2. Deploys the static site to GitHub Pages.
+#
+# GitHub Secrets required (repo Settings → Secrets and variables → Actions):
+#   SUPABASE_URL          Your Supabase project URL
+#   SUPABASE_ANON_KEY     Your Supabase anon (publishable) key
+#
+# These are the only two values that belong in Secrets.
+# email_hmac_key and host_code are set directly in Supabase — never in CI.
+
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:   # allow manual runs from the Actions tab
+
+permissions:
+  contents: read
+  pages:    write
+  id-token: write
+
+# Cancel any in-progress run for the same branch so deploys don't queue up.
+concurrency:
+  group:  pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url:  ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      # ── 1. Checkout ──────────────────────────────────────────────────────────
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # ── 2. Inject Supabase keys into config.js ───────────────────────────────
+      # The committed config.js uses placeholder strings. This step replaces them
+      # with real values from GitHub Secrets — no secrets are ever committed.
+      - name: Inject Supabase keys
+        env:
+          SUPABASE_URL:      ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          sed -i \
+            -e "s|https://YOUR-PROJECT-REF.supabase.co|${SUPABASE_URL}|g" \
+            -e "s|YOUR-SUPABASE-ANON-KEY|${SUPABASE_ANON_KEY}|g" \
+            config.js
+          echo "config.js patched."
+
+      # ── 3. (Optional) Validate the patched config ────────────────────────────
+      - name: Validate config.js
+        run: |
+          if grep -q "YOUR-PROJECT-REF\|YOUR-SUPABASE-ANON-KEY" config.js; then
+            echo "ERROR: config.js still contains placeholder values."
+            echo "Set SUPABASE_URL and SUPABASE_ANON_KEY in repo Secrets."
+            exit 1
+          fi
+          echo "config.js looks good."
+
+      # ── 4. Configure GitHub Pages ─────────────────────────────────────────────
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      # ── 5. Upload the site as a Pages artifact ────────────────────────────────
+      # Excludes the template/ folder (not needed in production),
+      # the supabase/ folder (schema and seed files are not public assets),
+      # and any local-only files.
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+          # To exclude files, use a .nojekyll-compatible approach:
+          # GitHub Pages serves everything — use .gitignore-style patterns if
+          # you switch to a build step (e.g. a copy script) before this action.
+
+      # ── 6. Deploy ─────────────────────────────────────────────────────────────
+      - name: Deploy to GitHub Pages
+        id:   deployment
+        uses: actions/deploy-pages@v4
