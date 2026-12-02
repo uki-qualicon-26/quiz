@@ -8,7 +8,8 @@ The host code and the Supabase keys are shared privately and never written here.
 | Who | Link |
 |---|---|
 | Participants | https://uki-qualicon-26.github.io/quiz/ |
-| Big screen (projector) | https://uki-qualicon-26.github.io/quiz/presenter.html |
+| Big screen — quiz (projector) | https://uki-qualicon-26.github.io/quiz/presenter.html |
+| Big screen — workshop (projector) | https://uki-qualicon-26.github.io/quiz/workshop-live.html |
 | Host test mode (hosts only) | https://uki-qualicon-26.github.io/quiz/?host=1 |
 | Clear trial data (you only, never share) | https://uki-qualicon-26.github.io/quiz/host.html |
 | Database (hosts only) | Supabase dashboard, project `bob-quiz`, **SQL Editor** |

@@ -91,8 +91,9 @@
     start:       function (token)          { return rpc("quiz_start", { p_token: token }); },
     submit:      function (token, answers) { return rpc("quiz_submit", { p_token: token, p_answers: answers }); },
     result:      function (token)          { return rpc("quiz_result", { p_token: token }); },
-    leaderboard: function (limit)          { return rpc("quiz_leaderboard", { p_limit: limit || 10 }); },
-    stats:       function ()               { return rpc("quiz_stats"); },
-    hostReset:   function (hostCode, action) { return rpc("quiz_host_reset", { p_host_code: hostCode, p_action: action }); }
+    leaderboard:    function (limit)          { return rpc("quiz_leaderboard", { p_limit: limit || 10 }); },
+    stats:          function ()               { return rpc("quiz_stats"); },
+    workshopStats:  function ()               { return rpc("workshop_stats"); },
+    hostReset:      function (hostCode, action) { return rpc("quiz_host_reset", { p_host_code: hostCode, p_action: action }); }
   };
 })();
